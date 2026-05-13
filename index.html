@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0f0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Golf Training">
+<link rel="manifest" href="manifest.json">
+<title>Golf Training Combines</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f0a;
+    --bg2: #111811;
+    --bg3: #182018;
+    --card: #161e16;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --green: #4ade80;
+    --green-dim: #1a3d2a;
+    --green-mid: #22c55e;
+    --red: #f87171;
+    --red-dim: #3d1a1a;
+    --amber: #fbbf24;
+    --amber-dim: #3d2e0a;
+    --blue: #60a5fa;
+    --blue-dim: #1a2a3d;
+    --text: #f0f4f0;
+    --text2: #8a9e8a;
+    --text3: #5a6e5a;
+    --mono: 'DM Mono', monospace;
+    --head: 'Syne', sans-serif;
+    --radius: 12px;
+    --radius-lg: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--mono); overflow: hidden; }
+  
+  #app { height: 100%; display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; position: relative; }
+  
+  .screen { display: none; flex-direction: column; height: 100%; overflow-y: auto; }
+  .screen.active { display: flex; }
+  
+  /* SCROLLBAR */
+  .screen::-webkit-scrollbar { width: 2px; }
+  .screen::-webkit-scrollbar-track { background: transparent; }
+  .screen::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* NAV */
+  .top-bar { padding: 52px 20px 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .top-bar h1 { font-family: var(--head); font-size: 22px; font-weight: 700; letter-spacing: -0.5px; flex: 1; }
+  .back-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border2); background: var(--card); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text2); font-size: 18px; flex-shrink: 0; transition: background 0.15s; }
+  .back-btn:active { background: var(--bg3); }
+
+  /* HOME */
+  .home-header { padding: 52px 20px 8px; }
+  .home-header .greeting { font-size: 11px; letter-spacing: 0.1em; color: var(--text3); text-transform: uppercase; margin-bottom: 6px; }
+  .home-header h1 { font-family: var(--head); font-size: 28px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; }
+  .home-header h1 span { color: var(--green); }
+  
+  .section-label { padding: 20px 20px 10px; font-size: 10px; letter-spacing: 0.15em; color: var(--text3); text-transform: uppercase; }
+
+  /* COMBINE CARDS */
+  .combines-list { padding: 0 14px 30px; display: flex; flex-direction: column; gap: 10px; }
+  .combine-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: border-color 0.15s, background 0.15s; position: relative; overflow: hidden; }
+  .combine-card:active { background: var(--bg3); }
+  .combine-card.available { border-color: var(--border2); }
+  .combine-card.available:hover { border-color: rgba(74,222,128,0.3); }
+  .combine-card.locked { opacity: 0.5; cursor: default; }
+  .combine-card .accent-line { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 3px 0 0 3px; }
+  .combine-emoji { font-size: 28px; width: 48px; height: 48px; background: var(--bg3); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .combine-meta { flex: 1; min-width: 0; }
+  .combine-meta h3 { font-family: var(--head); font-size: 15px; font-weight: 700; margin-bottom: 3px; letter-spacing: -0.3px; }
+  .combine-meta p { font-size: 11px; color: var(--text2); line-height: 1.4; }
+  .combine-badge { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 20px; margin-top: 6px; display: inline-block; font-weight: 500; }
+  .badge-soon { background: var(--bg3); color: var(--text3); border: 1px solid var(--border); }
+  .badge-new { background: var(--green-dim); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+  .combine-chevron { color: var(--text3); font-size: 20px; flex-shrink: 0; }
+
+  /* INTRO SCREEN */
+  .intro-hero { margin: 0 14px 16px; background: var(--card); border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: 24px; text-align: center; }
+  .intro-hero .big-emoji { font-size: 52px; margin-bottom: 12px; }
+  .intro-hero h2 { font-family: var(--head); font-size: 20px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.5px; }
+  .intro-hero p { font-size: 12px; color: var(--text2); line-height: 1.7; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 0 14px 16px; }
+  .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; text-align: center; }
+  .stat-box .val { font-family: var(--head); font-size: 22px; font-weight: 800; color: var(--green); }
+  .stat-box .lbl { font-size: 10px; color: var(--text3); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .rule-list { padding: 0 14px 20px; display: flex; flex-direction: column; gap: 8px; }
+  .rule-item { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; display: flex; align-items: flex-start; gap: 10px; font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .rule-item .rule-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* BUTTONS */
+  .btn-area { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .btn-primary { width: 100%; padding: 16px; background: var(--green); color: #0a1a0a; font-family: var(--head); font-size: 15px; font-weight: 700; border: none; border-radius: var(--radius); cursor: pointer; letter-spacing: -0.3px; transition: opacity 0.15s, transform 0.1s; }
+  .btn-primary:active { opacity: 0.85; transform: scale(0.98); }
+  .btn-ghost { width: 100%; padding: 14px; background: transparent; color: var(--text2); font-family: var(--mono); font-size: 13px; border: 1px solid var(--border2); border-radius: var(--radius); cursor: pointer; transition: background 0.15s; }
+  .btn-ghost:active { background: var(--bg3); }
+  .btn-danger { width: 100%; padding: 14px; background: transparent; color: var(--red); font-family: var(--mono); font-size: 13px; border: 1px solid rgba(248,113,113,0.3); border-radius: var(--radius); cursor: pointer; }
+
+  /* COMBINE ACTIVE */
+  .shot-info-bar { padding: 0 20px 12px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+  .shot-info-bar .shot-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; }
+  .shot-info-bar .shot-val { font-family: var(--head); font-size: 16px; font-weight: 700; }
+
+  .progress-dots { padding: 0 20px 20px; display: flex; gap: 6px; }
+  .dot { flex: 1; height: 4px; border-radius: 2px; background: var(--border); transition: background 0.3s; }
+  .dot.hit { background: var(--green); }
+  .dot.miss { background: var(--red); }
+  .dot.current { background: var(--green-mid); animation: pulse-dot 1s ease-in-out infinite; }
+  @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .target-card { margin: 0 14px 16px; background: var(--card); border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: 28px 20px; text-align: center; position: relative; overflow: hidden; }
+  .target-card::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, rgba(74,222,128,0.06) 0%, transparent 70%); pointer-events: none; }
+  .target-card .target-label { font-size: 10px; letter-spacing: 0.15em; color: var(--text3); text-transform: uppercase; margin-bottom: 8px; }
+  .target-card .target-num { font-family: var(--head); font-size: 80px; font-weight: 800; line-height: 1; letter-spacing: -4px; color: var(--text); }
+  .target-card .target-unit { font-size: 18px; color: var(--green); font-weight: 600; margin-left: 4px; }
+  .target-card .window-label { font-size: 12px; color: var(--text2); margin-top: 10px; }
+  .target-card .window-val { color: var(--green); font-weight: 500; }
+
+  .input-section { padding: 0 14px 12px; }
+  .input-section label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 8px; }
+  .distance-input { width: 100%; background: var(--card); border: 1px solid var(--border2); border-radius: var(--radius); padding: 16px 18px; font-family: var(--head); font-size: 28px; font-weight: 700; color: var(--text); text-align: center; outline: none; transition: border-color 0.15s; -webkit-appearance: none; }
+  .distance-input:focus { border-color: var(--green); }
+  .distance-input::placeholder { color: var(--text3); font-weight: 400; }
+
+  .feedback-bar { margin: 0 14px 12px; padding: 12px 16px; border-radius: var(--radius); display: none; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; }
+  .feedback-bar.hit { background: var(--green-dim); color: var(--green); border: 1px solid rgba(74,222,128,0.2); display: flex; }
+  .feedback-bar.miss { background: var(--red-dim); color: var(--red); border: 1px solid rgba(248,113,113,0.2); display: flex; }
+  .feedback-bar .fb-icon { font-size: 18px; flex-shrink: 0; }
+
+  /* RESULTS */
+  .result-hero { margin: 0 14px 16px; background: var(--card); border: 1px solid var(--border2); border-radius: var(--radius-lg); padding: 24px; text-align: center; }
+  .result-hero .result-score { font-family: var(--head); font-size: 64px; font-weight: 800; letter-spacing: -3px; line-height: 1; }
+  .result-hero .result-pct { font-size: 13px; color: var(--text2); margin-top: 6px; }
+  .result-hero .result-grade { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 12px; padding: 5px 16px; border-radius: 20px; display: inline-block; font-weight: 500; }
+
+  .breakdown-section { padding: 0 14px 16px; }
+  .breakdown-section h3 { font-size: 10px; letter-spacing: 0.15em; color: var(--text3); text-transform: uppercase; margin-bottom: 10px; }
+  .shot-row { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: var(--card); border-radius: 8px; margin-bottom: 4px; }
+  .shot-row .sn { font-size: 10px; color: var(--text3); width: 14px; }
+  .shot-row .st { font-size: 13px; flex: 1; }
+  .shot-row .sa { font-size: 13px; color: var(--text2); flex: 1; text-align: center; }
+  .shot-row .sd { font-size: 11px; flex: 1; text-align: right; }
+  .shot-row .si { font-size: 16px; width: 20px; text-align: right; }
+  .shot-row.hit-row { border-left: 2px solid var(--green); }
+  .shot-row.miss-row { border-left: 2px solid var(--border); }
+
+  .save-section { padding: 0 14px 6px; }
+  .save-section label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 8px; }
+  .save-section input { width: 100%; background: var(--card); border: 1px solid var(--border2); border-radius: var(--radius); padding: 13px 16px; font-family: var(--mono); font-size: 15px; color: var(--text); outline: none; transition: border-color 0.15s; }
+  .save-section input:focus { border-color: var(--green); }
+
+  /* LEADERBOARD */
+  .lb-section { padding: 0 14px 20px; }
+  .tab-row { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab { flex: 1; padding: 9px 6px; text-align: center; font-size: 11px; letter-spacing: 0.05em; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; color: var(--text3); transition: all 0.15s; text-transform: uppercase; }
+  .tab.active { background: var(--green-dim); color: var(--green); border-color: rgba(74,222,128,0.25); }
+  .lb-list { display: flex; flex-direction: column; gap: 4px; }
+  .lb-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); border-radius: 10px; border: 1px solid var(--border); }
+  .lb-row.me { border-color: rgba(74,222,128,0.3); }
+  .lb-rank { font-family: var(--head); font-size: 13px; font-weight: 700; width: 28px; text-align: center; color: var(--text3); }
+  .lb-rank.r1 { color: var(--amber); }
+  .lb-rank.r2 { color: #b0b8c0; }
+  .lb-rank.r3 { color: #b07040; }
+  .lb-name { flex: 1; font-size: 13px; font-weight: 500; }
+  .lb-date { font-size: 10px; color: var(--text3); }
+  .lb-pts { font-family: var(--head); font-size: 16px; font-weight: 700; color: var(--green); min-width: 40px; text-align: right; }
+  .lb-empty { text-align: center; padding: 40px 20px; color: var(--text3); font-size: 13px; line-height: 1.6; }
+
+  /* DRIVING SPECIAL */
+  .fairway-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; padding: 0 14px 12px; }
+  .fw-btn { padding: 18px 8px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; text-align: center; font-size: 11px; color: var(--text2); letter-spacing: 0.05em; text-transform: uppercase; transition: all 0.15s; }
+  .fw-btn:active, .fw-btn.selected { background: var(--green-dim); color: var(--green); border-color: rgba(74,222,128,0.3); }
+  .fw-btn .fw-icon { font-size: 24px; margin-bottom: 4px; }
+
+  /* Bottom nav hint */
+  .spacer { flex: 1; }
+  
+  /* Transitions */
+  .screen { animation: none; }
+  @keyframes slideIn { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform:translateY(0); } }
+  .screen.active { animation: slideIn 0.2s ease; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="home-header">
+      <div class="greeting" id="greeting-text">Good morning</div>
+      <h1>Training<br><span>Combines</span></h1>
+    </div>
+    <div class="section-label">Available combines</div>
+    <div class="combines-list">
+      <div class="combine-card available" onclick="showIntro('wedge')">
+        <div class="accent-line" style="background:var(--green)"></div>
+        <div class="combine-emoji">🏌️</div>
+        <div class="combine-meta">
+          <h3>Wedge Distance</h3>
+          <p>10 random targets · 40–140 yds<br>Score within 5% to earn a point</p>
+          <span class="combine-badge badge-new">Active</span>
+        </div>
+        <div class="combine-chevron">›</div>
+      </div>
+      <div class="combine-card available" onclick="showIntro('chipping')">
+        <div class="accent-line" style="background:var(--blue)"></div>
+        <div class="combine-emoji">🎯</div>
+        <div class="combine-meta">
+          <h3>Chipping</h3>
+          <p>10 targets · 5–40 yds<br>Score within 5% to earn a point</p>
+          <span class="combine-badge badge-new">Active</span>
+        </div>
+        <div class="combine-chevron">›</div>
+      </div>
+      <div class="combine-card available" onclick="showIntro('iron')">
+        <div class="accent-line" style="background:var(--amber)"></div>
+        <div class="combine-emoji">⛳</div>
+        <div class="combine-meta">
+          <h3>Iron Consistency</h3>
+          <p>10 targets · 100–200 yds<br>Score within 5% to earn a point</p>
+          <span class="combine-badge badge-new">Active</span>
+        </div>
+        <div class="combine-chevron">›</div>
+      </div>
+      <div class="combine-card available" onclick="showIntro('driving')">
+        <div class="accent-line" style="background:var(--red)"></div>
+        <div class="combine-emoji">💥</div>
+        <div class="combine-meta">
+          <h3>Driving Accuracy</h3>
+          <p>10 shots · fairway, rough, or miss<br>Points for fairway & light rough</p>
+          <span class="combine-badge badge-new">Active</span>
+        </div>
+        <div class="combine-chevron">›</div>
+      </div>
+      <div class="combine-card available" onclick="showIntro('longapproach')">
+        <div class="accent-line" style="background:#c084fc)"></div>
+        <div class="combine-emoji">🎖️</div>
+        <div class="combine-meta">
+          <h3>Long Approach</h3>
+          <p>10 targets · 150–250 yds<br>Score within 5% to earn a point</p>
+          <span class="combine-badge badge-new">Active</span>
+        </div>
+        <div class="combine-chevron">›</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTRO -->
+  <div class="screen" id="screen-intro">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goTo('screen-home')">‹</button>
+      <h1 id="intro-title">Combine</h1>
+    </div>
+    <div class="intro-hero">
+      <div class="big-emoji" id="intro-emoji">🏌️</div>
+      <h2 id="intro-name">Wedge Distance Combine</h2>
+      <p id="intro-desc">Test your distance control with random yardage targets.</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="val">10</div><div class="lbl">Shots</div></div>
+      <div class="stat-box"><div class="val" id="intro-pts">10 pts</div><div class="lbl">Max score</div></div>
+      <div class="stat-box"><div class="val" id="intro-range">40–140</div><div class="lbl">Yardage range</div></div>
+      <div class="stat-box"><div class="val" id="intro-window">5%</div><div class="lbl">Scoring window</div></div>
+    </div>
+    <div class="rule-list" id="intro-rules"></div>
+    <div class="spacer"></div>
+    <div class="btn-area">
+      <button class="btn-primary" onclick="startCombine()">Start combine</button>
+      <button class="btn-ghost" onclick="showLeaderboard()">View leaderboard</button>
+    </div>
+  </div>
+
+  <!-- ACTIVE COMBINE (distance-based) -->
+  <div class="screen" id="screen-active">
+    <div class="top-bar">
+      <button class="back-btn" onclick="confirmQuit()">‹</button>
+      <h1 id="active-title">Wedge Combine</h1>
+      <div style="font-family:var(--head);font-size:16px;font-weight:700;color:var(--green)" id="active-score-display">0</div>
+    </div>
+    <div class="shot-info-bar">
+      <div><div class="shot-label">Shot</div><div class="shot-val" id="active-shot-num">1 / 10</div></div>
+      <div style="text-align:right"><div class="shot-label">Points</div><div class="shot-val" id="active-pts">0</div></div>
+    </div>
+    <div class="progress-dots" id="progress-dots"></div>
+    <div class="target-card">
+      <div class="target-label">Target distance</div>
+      <div><span class="target-num" id="active-target">87</span><span class="target-unit">yds</span></div>
+      <div class="window-label">Within <span class="window-val" id="active-window">±4 yds</span> scores a point</div>
+    </div>
+    <div class="input-section">
+      <label>Your actual carry (yards)</label>
+      <input class="distance-input" type="number" id="carry-input" inputmode="numeric" placeholder="85" min="0" max="400">
+    </div>
+    <div class="feedback-bar" id="feedback-bar">
+      <span class="fb-icon" id="fb-icon">✓</span>
+      <span id="fb-text">Nice shot!</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="btn-area">
+      <button class="btn-primary" id="log-btn" onclick="logShot()">Log shot</button>
+    </div>
+  </div>
+
+  <!-- DRIVING COMBINE -->
+  <div class="screen" id="screen-driving">
+    <div class="top-bar">
+      <button class="back-btn" onclick="confirmQuit()">‹</button>
+      <h1>Driving Accuracy</h1>
+      <div style="font-family:var(--head);font-size:16px;font-weight:700;color:var(--green)" id="drive-score-display">0</div>
+    </div>
+    <div class="shot-info-bar">
+      <div><div class="shot-label">Shot</div><div class="shot-val" id="drive-shot-num">1 / 10</div></div>
+      <div style="text-align:right"><div class="shot-label">Points</div><div class="shot-val" id="drive-pts">0</div></div>
+    </div>
+    <div class="progress-dots" id="drive-dots"></div>
+    <div class="target-card" style="margin-bottom:14px;">
+      <div class="target-label">Shot</div>
+      <div style="font-family:var(--head);font-size:32px;font-weight:800;letter-spacing:-1px;" id="drive-shot-label">Drive #1</div>
+      <div class="window-label">Where did it go?</div>
+    </div>
+    <div class="fairway-grid">
+      <div class="fw-btn" id="fw-left" onclick="logDrive('left')">
+        <div class="fw-icon">←</div>Rough left
+      </div>
+      <div class="fw-btn" id="fw-fairway" onclick="logDrive('fairway')">
+        <div class="fw-icon">🎯</div>Fairway
+      </div>
+      <div class="fw-btn" id="fw-right" onclick="logDrive('right')">
+        <div class="fw-icon">→</div>Rough right
+      </div>
+      <div class="fw-btn" id="fw-miss-left" onclick="logDrive('miss-left')">
+        <div class="fw-icon">💨</div>OB / deep left
+      </div>
+      <div class="fw-btn" id="fw-miss-right" onclick="logDrive('miss-right')">
+        <div class="fw-icon">💨</div>OB / deep right
+      </div>
+      <div class="fw-btn" id="fw-other" onclick="logDrive('other')">
+        <div class="fw-icon">🌲</div>Hazard / other
+      </div>
+    </div>
+    <div class="feedback-bar" id="drive-feedback-bar">
+      <span class="fb-icon" id="drive-fb-icon">✓</span>
+      <span id="drive-fb-text">Fairway!</span>
+    </div>
+    <div class="spacer"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="screen" id="screen-results">
+    <div class="top-bar">
+      <h1>Results</h1>
+    </div>
+    <div class="result-hero">
+      <div class="result-score" id="result-score">0<span style="font-size:32px;color:var(--text2)">/10</span></div>
+      <div class="result-pct" id="result-pct">0% hit rate</div>
+      <div class="result-grade" id="result-grade"></div>
+    </div>
+    <div class="breakdown-section">
+      <h3>Shot breakdown</h3>
+      <div id="shot-breakdown"></div>
+    </div>
+    <div class="save-section">
+      <label>Save to leaderboard</label>
+      <input type="text" id="player-name" placeholder="Your name or initials" maxlength="20">
+    </div>
+    <div class="btn-area">
+      <button class="btn-primary" onclick="saveScore()">Save score</button>
+      <button class="btn-ghost" onclick="startCombine()">Play again</button>
+      <button class="btn-ghost" onclick="goTo('screen-home')">Home</button>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="screen" id="screen-leaderboard">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goTo('screen-intro')">‹</button>
+      <h1 id="lb-title">Leaderboard</h1>
+    </div>
+    <div class="lb-section">
+      <div class="tab-row">
+        <div class="tab active" id="tab-all" onclick="switchTab('all')">All time</div>
+        <div class="tab" id="tab-week" onclick="switchTab('week')">This week</div>
+        <div class="tab" id="tab-me" onclick="switchTab('me')">My scores</div>
+      </div>
+      <div class="lb-list" id="lb-list"></div>
+    </div>
+    <div class="btn-area">
+      <button class="btn-ghost" onclick="goTo('screen-intro')">Back to combine</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+const COMBINES = {
+  wedge: {
+    name: 'Wedge Distance', emoji: '🏌️', color: 'var(--green)',
+    shots: 10, minYd: 40, maxYd: 140, windowPct: 0.05,
+    type: 'distance',
+    range: '40–140 yds', window: '5%', pts: '10 pts',
+    desc: 'Test your wedge distance control with random yardage targets from 40 to 140 yards. Land within 5% of the target to earn a point.',
+    rules: ['Random target yardage shown for each shot','Enter your actual carry distance after hitting','Within 5% of target = 1 point scored','Max score: 10/10']
+  },
+  chipping: {
+    name: 'Chipping', emoji: '🎯', color: 'var(--blue)',
+    shots: 10, minYd: 5, maxYd: 40, windowPct: 0.05,
+    type: 'distance',
+    range: '5–40 yds', window: '5%', pts: '10 pts',
+    desc: 'Sharpen your short game with chip shot distance control. Random targets from 5 to 40 yards — precision around the green.',
+    rules: ['Short game targets from 5 to 40 yards','Enter your actual carry/roll distance','Within 5% of target = 1 point','Small targets demand sharp touch']
+  },
+  iron: {
+    name: 'Iron Consistency', emoji: '⛳', color: 'var(--amber)',
+    shots: 10, minYd: 100, maxYd: 200, windowPct: 0.05,
+    type: 'distance',
+    range: '100–200 yds', window: '5%', pts: '10 pts',
+    desc: 'Control your iron distances from 100 to 200 yards. Choose the right club and execute. Within 5% scores a point.',
+    rules: ['Iron targets from 100 to 200 yards','Select appropriate club for each target','Enter actual carry distance after the shot','Within 5% of target = 1 point']
+  },
+  driving: {
+    name: 'Driving Accuracy', emoji: '💥', color: 'var(--red)',
+    shots: 10, type: 'driving',
+    range: 'N/A', window: 'Fairway/Rough', pts: '10 pts',
+    desc: 'Hit 10 drives and track where each one goes. Fairway = 1 point, light rough = 0.5 pts, everything else = 0.',
+    rules: ['Hit 10 full drives','Tap where each drive landed','Fairway = 1 full point','Light rough = 0.5 points','OB, hazard, deep rough = 0']
+  },
+  longapproach: {
+    name: 'Long Approach', emoji: '🎖️', color: '#c084fc',
+    shots: 10, minYd: 150, maxYd: 250, windowPct: 0.05,
+    type: 'distance',
+    range: '150–250 yds', window: '5%', pts: '10 pts',
+    desc: 'Dial in your long irons and hybrids from 150 to 250 yards. Random targets test your ability to commit to a club and control your distance under pressure.',
+    rules: ['Random targets from 150 to 250 yards','Challenges long irons, hybrids & fairway woods','Enter your actual carry after each shot','Within 5% of target = 1 point','Tightest distance combine — elite ball-striking required']
+  }
+};
+
+let activeCombine = null;
+let shotTargets = [], shotResults = [], currentShot = 0, score = 0;
+let currentTab = 'all';
+let lastPlayerName = '';
+
+// ── NAV ───────────────────────────────────────────────────────────────────
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ── GREETING ──────────────────────────────────────────────────────────────
+(function() {
+  const h = new Date().getHours();
+  const g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('greeting-text').textContent = g;
+})();
+
+// ── INTRO ─────────────────────────────────────────────────────────────────
+function showIntro(key) {
+  activeCombine = key;
+  const c = COMBINES[key];
+  document.getElementById('intro-title').textContent = c.name;
+  document.getElementById('intro-emoji').textContent = c.emoji;
+  document.getElementById('intro-name').textContent = c.name + ' Combine';
+  document.getElementById('intro-desc').textContent = c.desc;
+  document.getElementById('intro-pts').textContent = c.pts;
+  document.getElementById('intro-range').textContent = c.range;
+  document.getElementById('intro-window').textContent = c.window;
+  const rules = document.getElementById('intro-rules');
+  rules.innerHTML = c.rules.map(r => `<div class="rule-item"><span class="rule-icon">›</span>${r}</div>`).join('');
+  goTo('screen-intro');
+}
+
+// ── START ─────────────────────────────────────────────────────────────────
+function startCombine() {
+  const c = COMBINES[activeCombine];
+  shotResults = [];
+  currentShot = 0;
+  score = 0;
+
+  if (c.type === 'driving') {
+    shotTargets = Array.from({length: c.shots}, (_, i) => i + 1);
+    renderDrivingShot();
+    goTo('screen-driving');
+  } else {
+    shotTargets = Array.from({length: c.shots}, () => Math.round(Math.random() * (c.maxYd - c.minYd) + c.minYd));
+    document.getElementById('active-title').textContent = c.name;
+    renderDistanceShot();
+    goTo('screen-active');
+  }
+}
+
+// ── DISTANCE COMBINE ──────────────────────────────────────────────────────
+function renderDistanceShot() {
+  const c = COMBINES[activeCombine];
+  const tgt = shotTargets[currentShot];
+  const win = Math.round(tgt * c.windowPct);
+  document.getElementById('active-target').textContent = tgt;
+  document.getElementById('active-window').textContent = '±' + win + ' yds';
+  document.getElementById('active-shot-num').textContent = (currentShot + 1) + ' / ' + c.shots;
+  document.getElementById('active-pts').textContent = score.toString();
+  document.getElementById('active-score-display').textContent = score;
+  document.getElementById('carry-input').value = '';
+  document.getElementById('feedback-bar').className = 'feedback-bar';
+  document.getElementById('log-btn').textContent = 'Log shot';
+  document.getElementById('log-btn').disabled = false;
+  renderDots('progress-dots', c.shots, currentShot, shotResults.map(r => r.hit));
+}
+
+function renderDots(elId, total, current, results) {
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    if (i < results.length) {
+      d.className = 'dot ' + (results[i] ? 'hit' : 'miss');
+    } else if (i === current) {
+      d.className = 'dot current';
+    } else {
+      d.className = 'dot';
+    }
+    el.appendChild(d);
+  }
+}
+
+function logShot() {
+  const val = parseInt(document.getElementById('carry-input').value);
+  if (isNaN(val) || val < 1) {
+    document.getElementById('carry-input').focus();
+    return;
+  }
+  const c = COMBINES[activeCombine];
+  const tgt = shotTargets[currentShot];
+  const win = tgt * c.windowPct;
+  const diff = Math.abs(val - tgt);
+  const hit = diff <= win;
+  const pts = hit ? 1 : 0;
+  if (hit) score++;
+
+  shotResults.push({ tgt, actual: val, diff: val - tgt, hit, pts });
+  const fb = document.getElementById('feedback-bar');
+  const icon = document.getElementById('fb-icon');
+  const txt = document.getElementById('fb-text');
+  if (hit) {
+    fb.className = 'feedback-bar hit';
+    icon.textContent = '✓';
+    const offDir = val < tgt ? 'short' : val > tgt ? 'long' : 'perfect';
+    const offAmt = Math.round(diff);
+    txt.textContent = offAmt === 0 ? 'Perfect! +1 point' : offAmt + ' yd ' + offDir + ' — within window! +1 point';
+  } else {
+    fb.className = 'feedback-bar miss';
+    icon.textContent = '✗';
+    const dir = val < tgt ? 'short' : 'long';
+    txt.textContent = Math.round(diff) + ' yds ' + dir + ' — needed ±' + Math.round(win) + ' yds';
+  }
+
+  document.getElementById('log-btn').textContent = 'Next →';
+  document.getElementById('log-btn').onclick = nextShot;
+  currentShot++;
+  if (currentShot >= c.shots) {
+    document.getElementById('log-btn').textContent = 'See results';
+    document.getElementById('log-btn').onclick = showResults;
+  }
+}
+
+function nextShot() {
+  document.getElementById('log-btn').onclick = logShot;
+  renderDistanceShot();
+}
+
+// ── DRIVING COMBINE ───────────────────────────────────────────────────────
+function renderDrivingShot() {
+  const c = COMBINES[activeCombine];
+  document.getElementById('drive-shot-num').textContent = (currentShot + 1) + ' / ' + c.shots;
+  document.getElementById('drive-pts').textContent = score.toFixed(1);
+  document.getElementById('drive-score-display').textContent = score.toFixed(1);
+  document.getElementById('drive-shot-label').textContent = 'Drive #' + (currentShot + 1);
+  document.getElementById('drive-feedback-bar').className = 'feedback-bar';
+  document.querySelectorAll('.fw-btn').forEach(b => b.classList.remove('selected'));
+  renderDots('drive-dots', c.shots, currentShot, shotResults.map(r => r.hit));
+}
+
+function logDrive(result) {
+  const pts = result === 'fairway' ? 1 : (result === 'left' || result === 'right') ? 0.5 : 0;
+  const hit = pts > 0;
+  score = Math.round((score + pts) * 10) / 10;
+  shotResults.push({ shot: currentShot + 1, result, pts, hit });
+
+  document.querySelectorAll('.fw-btn').forEach(b => b.classList.remove('selected'));
+  const idMap = {'left':'fw-left','fairway':'fw-fairway','right':'fw-right','miss-left':'fw-miss-left','miss-right':'fw-miss-right','other':'fw-other'};
+  document.getElementById(idMap[result]).classList.add('selected');
+
+  const fb = document.getElementById('drive-feedback-bar');
+  const icon = document.getElementById('drive-fb-icon');
+  const txt = document.getElementById('drive-fb-text');
+  const labels = {'fairway':'Fairway! +1 point','left':'Light rough left — +0.5 pts','right':'Light rough right — +0.5 pts','miss-left':'Deep left — 0 points','miss-right':'Deep right — 0 points','other':'Hazard / other — 0 points'};
+  fb.className = 'feedback-bar ' + (hit ? 'hit' : 'miss');
+  icon.textContent = pts === 1 ? '✓' : pts === 0.5 ? '~' : '✗';
+  txt.textContent = labels[result];
+
+  currentShot++;
+  setTimeout(() => {
+    if (currentShot >= COMBINES[activeCombine].shots) {
+      showResults();
+    } else {
+      renderDrivingShot();
+    }
+  }, 900);
+}
+
+// ── RESULTS ───────────────────────────────────────────────────────────────
+function showResults() {
+  const c = COMBINES[activeCombine];
+  const pct = Math.round((score / c.shots) * 100);
+  document.getElementById('result-score').innerHTML = score + '<span style="font-size:32px;color:var(--text2)">/10</span>';
+  document.getElementById('result-pct').textContent = pct + '% hit rate';
+  const gradeEl = document.getElementById('result-grade');
+  let grade, gradeStyle;
+  if (pct >= 90) { grade = '🏆 Elite'; gradeStyle = 'background:var(--amber-dim);color:var(--amber);border:1px solid rgba(251,191,36,0.3)'; }
+  else if (pct >= 70) { grade = '🔥 Strong'; gradeStyle = 'background:var(--green-dim);color:var(--green);border:1px solid rgba(74,222,128,0.25)'; }
+  else if (pct >= 50) { grade = '📈 Developing'; gradeStyle = 'background:var(--blue-dim);color:var(--blue);border:1px solid rgba(96,165,250,0.25)'; }
+  else { grade = '💪 Keep grinding'; gradeStyle = 'background:var(--card);color:var(--text2);border:1px solid var(--border2)'; }
+  gradeEl.textContent = grade;
+  gradeEl.style.cssText = gradeStyle;
+
+  const bd = document.getElementById('shot-breakdown');
+  bd.innerHTML = '';
+  if (c.type === 'driving') {
+    const labels = {'fairway':'Fairway','left':'Rough L','right':'Rough R','miss-left':'OB/Deep L','miss-right':'OB/Deep R','other':'Hazard'};
+    shotResults.forEach((r, i) => {
+      const row = document.createElement('div');
+      row.className = 'shot-row ' + (r.hit ? 'hit-row' : 'miss-row');
+      row.innerHTML = `<span class="sn">${i+1}</span><span class="st" style="flex:2">${labels[r.result]}</span><span class="si">${r.pts === 1 ? '✓' : r.pts === 0.5 ? '½' : '✗'}</span>`;
+      bd.appendChild(row);
+    });
+  } else {
+    shotResults.forEach((r, i) => {
+      const row = document.createElement('div');
+      row.className = 'shot-row ' + (r.hit ? 'hit-row' : 'miss-row');
+      const sign = r.diff > 0 ? '+' : '';
+      const diffStr = Math.round(r.diff);
+      row.innerHTML = `<span class="sn">${i+1}</span><span class="st">${r.tgt} yds</span><span class="sa">${r.actual} yds</span><span class="sd" style="color:${r.hit?'var(--green)':'var(--text3)'}">${sign}${diffStr}</span><span class="si">${r.hit ? '✓' : '✗'}</span>`;
+      bd.appendChild(row);
+    });
+  }
+  if (lastPlayerName) document.getElementById('player-name').value = lastPlayerName;
+  goTo('screen-results');
+}
+
+// ── LEADERBOARD ───────────────────────────────────────────────────────────
+function getScores(combineKey) {
+  try { return JSON.parse(localStorage.getItem('scores_' + combineKey) || '[]'); } catch(e) { return []; }
+}
+function setScores(combineKey, arr) {
+  try { localStorage.setItem('scores_' + combineKey, JSON.stringify(arr)); } catch(e) {}
+}
+
+function saveScore() {
+  const name = document.getElementById('player-name').value.trim() || 'Anonymous';
+  lastPlayerName = name;
+  const arr = getScores(activeCombine);
+  arr.push({ name, score, date: Date.now() });
+  arr.sort((a,b) => b.score - a.score || b.date - a.date);
+  setScores(activeCombine, arr.slice(0, 100));
+  showLeaderboard();
+}
+
+function showLeaderboard() {
+  document.getElementById('lb-title').textContent = COMBINES[activeCombine].name + ' · Top scores';
+  currentTab = 'all';
+  ['all','week','me'].forEach(t => document.getElementById('tab-'+t).classList.remove('active'));
+  document.getElementById('tab-all').classList.add('active');
+  renderLeaderboard();
+  goTo('screen-leaderboard');
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  ['all','week','me'].forEach(t => document.getElementById('tab-'+t).classList.toggle('active', t===tab));
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  let scores = getScores(activeCombine);
+  const now = Date.now();
+  if (currentTab === 'week') scores = scores.filter(s => now - s.date < 7*24*3600*1000);
+  const myName = lastPlayerName.toLowerCase();
+  if (currentTab === 'me' && myName) scores = scores.filter(s => s.name.toLowerCase() === myName);
+  const list = document.getElementById('lb-list');
+  if (scores.length === 0) {
+    list.innerHTML = '<div class="lb-empty">No scores yet.<br>Complete a combine to appear here.</div>';
+    return;
+  }
+  list.innerHTML = scores.slice(0,25).map((s, i) => {
+    const rankClass = i===0?'r1':i===1?'r2':i===2?'r3':'';
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1);
+    const dateStr = new Date(s.date).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    const isMe = s.name.toLowerCase() === myName;
+    return `<div class="lb-row ${isMe?'me':''}">
+      <div class="lb-rank ${rankClass}">${medal}</div>
+      <div class="lb-name">${s.name}</div>
+      <div class="lb-date">${dateStr}</div>
+      <div class="lb-pts">${s.score}/10</div>
+    </div>`;
+  }).join('');
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────
+function confirmQuit() {
+  if (shotResults.length === 0 || confirm('Quit this combine? Progress will be lost.')) {
+    goTo('screen-home');
+  }
+}
+
+// Enter key on carry input
+document.getElementById('carry-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { logShot(); }
+});
+</script>
+</body>
+</html>
